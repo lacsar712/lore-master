@@ -138,6 +138,21 @@ define('listing',
         }
         return pageNum;
       },
+      // Clamp a page number to the valid range for the given result count.
+      // numPages is 0 when there are no results, in which case page 1 is the
+      // only sensible landing page (it renders an empty result set).
+      clampPageNum: function(pageNum, numPages) {
+        if (isNaN(pageNum) || pageNum < 1) {
+          pageNum = 1;
+        }
+        if (numPages < 1) {
+          return 1;
+        }
+        if (pageNum > numPages) {
+          return numPages;
+        }
+        return pageNum;
+      },
       getInitialState: function () {
         return {
           // empty resources and facetCounts to start with
@@ -262,15 +277,23 @@ define('listing',
        */
       refreshFromAPI: function() {
         this.setState({pageLoaded: false});
-
-        var queryMap = this.makeQueryMap();
-        var newQuery = this.makeQueryString(queryMap);
+        return this.refreshFromAPIWithQuery(this.makeQueryMap(), true);
+      },
+      // Perform the search request for a given queryMap and keep the URL,
+      // the listed results and the pager in sync.
+      //
+      // When the requested page is beyond the available result pages the API
+      // responds with 404, which means we cannot read the result count from a
+      // success response. In that case we retry once without a page to learn
+      // the count, then re-request the clamped (last valid) page.
+      refreshFromAPIWithQuery: function(queryMap, mayRecoverInvalidPage) {
+        var thiz = this;
 
         // Query string for repository page is the same used for the search API
+        var newQuery = this.makeQueryString(queryMap);
         var url = "/api/v1/repositories/" +
           this.props.repoSlug + "/search/" + newQuery;
 
-        var thiz = this;
         return $.get(url).then(function (collection) {
           thiz.setState({
             resources: collection.results,
@@ -280,24 +303,44 @@ define('listing',
           });
 
           var numPages = Math.ceil(collection.count / thiz.props.pageSize);
-          var oldPageNum = thiz.getPageNum();
-          var pageNum = oldPageNum;
-          if (pageNum > numPages) {
-            pageNum = numPages - 1;
-            if (pageNum < 1) {
-              pageNum = 1;
-            }
-          }
+          var oldPageNum = parseInt(queryMap.page ? queryMap.page[0] : 1, 10);
+          var pageNum = thiz.clampPageNum(oldPageNum, numPages);
+
           thiz.setState({
             numPages: numPages
           });
           if (pageNum !== oldPageNum) {
-            queryMap.page = pageNum;
-            // Update URL string again for different pageNum
+            queryMap.page = pageNum === 1 ? undefined : [pageNum.toString()];
+            // Update URL string again for the clamped pageNum and ensure the
+            // listed results match it.
             thiz.updateQuery(queryMap);
+            return thiz.refreshFromAPIWithQuery(queryMap, false);
           }
         }).fail(function (error) {
-          // Propagate error
+          // The API returns HTTP 404 with a "detail" message when the
+          // requested page is out of range. Recover by requesting the first
+          // page to discover the count, then redirect to the last valid page.
+          var isInvalidPage = error && error.status === 404 &&
+            error.responseJSON && error.responseJSON.detail;
+          if (mayRecoverInvalidPage && isInvalidPage) {
+            queryMap.page = undefined;
+            var probeUrl = "/api/v1/repositories/" +
+              thiz.props.repoSlug + "/search/" +
+              thiz.makeQueryString(queryMap);
+            return $.get(probeUrl).then(function (probe) {
+              var numPages = Math.ceil(
+                probe.count / thiz.props.pageSize
+              );
+              var pageNum = thiz.clampPageNum(
+                thiz.getPageNum(), numPages
+              );
+              queryMap.page = pageNum === 1 ?
+                undefined : [pageNum.toString()];
+              thiz.updateQuery(queryMap);
+              return thiz.refreshFromAPIWithQuery(queryMap, false);
+            });
+          }
+          // Propagate any other error.
           return $.Deferred().reject(error);
         }).always(function() {
           thiz.setState({pageLoaded: true});
@@ -339,7 +382,9 @@ define('listing',
       },
       updateFacetParam: function (param, selected) {
         var queryMap = this.makeQueryMap();
-        queryMap.page = undefined;
+        // Keep the current page so refreshFromAPI can clamp it down to the
+        // last valid page after the facet narrows the result set. Clearing it
+        // here would always jump back to page 1.
 
         if (!queryMap.selected_facets) {
           queryMap.selected_facets = [];
@@ -511,12 +556,25 @@ define('listing',
           });
         });
 
-        // If search is executed update query parameter and refresh from API.
-        $("#search_button").click(function (e) {
+        var performSearch = function (e) {
           e.preventDefault();
 
           var search = $("#id_q").val();
           thiz.updateSearch(search);
+        };
+
+        $("#search_button").click(performSearch);
+        $("#id_q").closest("form").on("submit", performSearch);
+        // Enter inside the search box must use the same AJAX/History path as
+        // the button. Intercepting keydown stops the browser's implicit form
+        // GET before it can fire a full-page reload (and avoids a duplicate
+        // run via the submit handler above).
+        $("#id_q").on("keydown", function (e) {
+          if (e.keyCode === 13) {
+            e.preventDefault();
+            e.stopPropagation();
+            performSearch(e);
+          }
         });
 
         // Close exports panel.

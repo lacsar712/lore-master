@@ -729,6 +729,59 @@ define(['QUnit', 'jquery', 'react', 'test_utils', 'utils', 'listing'],
 
     });
 
+    QUnit.test("Clamp out-of-range page to last valid page", function(assert) {
+      var done = assert.async();
+      var pageSize = 2;
+
+      // Requesting an out-of-range page returns 404, mirroring DRF.
+      TestUtils.initMockjax({
+        url: '/api/v1/repositories/test/search/?page=99',
+        type: 'GET',
+        status: 404,
+        responseText: {detail: 'Invalid page "99": That page contains no results.'}
+      });
+      // After dropping the bad page, the last page is requested.
+      var lastPageResponse = $.extend({}, searchResponseAll);
+      lastPageResponse.results = [searchResponseAll.results[2]];
+      TestUtils.initMockjax({
+        url: '/api/v1/repositories/test/search/?page=2',
+        type: 'GET',
+        responseText: lastPageResponse
+      });
+
+      queryString = "?page=99";
+
+      var afterMount = function(component) {
+        // First request (page=99) 404s, probe succeeds, then page=2 loads.
+        waitForAjax(3, function() {
+          // The URL must point at the last page, not numPages - 1.
+          assert.equal(queryString, "?page=2");
+          assert.equal(
+            component.state.numPages,
+            Math.ceil(searchResponseAll.count / pageSize)
+          );
+          assert.equal(component.state.resources.length, 1);
+          done();
+        });
+      };
+
+      var options = {
+        allExports: listingOptions.allExports,
+        sortingOptions: listingOptions.sortingOptions,
+        imageDir: listingOptions.imageDir,
+        pageSize: pageSize,
+        repoSlug: listingOptions.repoSlug,
+        loggedInUsername: listingOptions.loggedInUsername,
+        updateQueryString: updateQueryString,
+        getQueryString: getQueryString,
+        ref: afterMount
+      };
+
+      React.addons.TestUtils.renderIntoDocument(
+        React.createElement(Listing.ListingContainer, options)
+      );
+    });
+
     QUnit.test("Assert search textbox", function (assert) {
       var done = assert.async();
 
