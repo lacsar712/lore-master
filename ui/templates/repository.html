@@ -1,0 +1,149 @@
+{% extends "repo_base.html" %}
+{% load staticfiles compress %}
+{% block title %}Listing{% endblock %}
+{% block content %}
+
+<div class="container container-search">
+  <div class="row row-search">
+    <form class="form-inline" method="GET" action="{% url 'repositories' repo.slug %}">
+      <div class="col-md-12 input-group">
+        <input
+           id="id_q" name="q" type="search"
+           class="form-control input-lg input-search col-md-12"
+           placeholder="Search for terms in learning resource titles, descriptions or content..."
+           {% if form.q.value %}value="{{ form.q.value }}"{% endif %}
+         >
+        <span class="input-group-btn">
+          <button type="submit" class="btn btn-default btn-lg"
+                  id="search_button">
+            <i class="fa fa-search"></i>
+          </button>
+        </span>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="listing">
+</div>
+{% include "includes/resource_panel.html" %}
+{% include "includes/taxonomy_panel.html" %}
+{% if 'manage_repo_users' in perms_on_cur_repo %}
+  {% include "includes/members_panel.html" %}
+{% endif %}
+{% include "includes/exports_panel.html" %}
+<!-- Modal -->
+<div class="modal fade" id="progress-modal" tabindex="-1" role="dialog" aria-labelledby="progressModal">
+  <div class="modal-dialog" role="document">
+  </div>
+</div>
+<div id="confirmation-container"></div>
+{% endblock %}
+{% block postcontent %}
+{{ block.super }}
+{% compress js %}
+<script type="text/jsx"
+        src="{% static "ui/js/exports/lr_exports.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/exports/exports_component.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/exports/exports_header.jsx" %}">
+</script>
+
+<script type="text/jsx"
+        src="{% static "ui/js/learningresources/learning_resource_panel.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/learningresources/learning_resources.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/learningresources/static_assets.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/learningresources/term_list.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/learningresources/term_list_item.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/learningresources/term_select.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/learningresources/vocab_select.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/learningresources/xml_panel.jsx" %}">
+</script>
+
+<script type="text/jsx"
+        src="{% static "ui/js/listing/listing_resources.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/listing/listing.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/listing/pagination.jsx" %}">
+</script>
+
+<script type="text/jsx"
+        src="{% static "ui/js/taxonomy/add_terms_component.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/taxonomy/add_vocabulary.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/taxonomy/manage_taxonomies.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/taxonomy/taxonomy_component.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/taxonomy/term_component.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/taxonomy/vocabulary_component.jsx" %}">
+</script>
+
+<script type="text/jsx"
+        src="{% static "ui/js/util/utils.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/util/confirmation_dialog.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/util/icheckbox.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/util/infinite_list.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/util/react_overlay_loader.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/util/react_spinner.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/util/select2_component.jsx" %}">
+</script>
+<script type="text/jsx"
+        src="{% static "ui/js/util/status_box.jsx" %}">
+</script>
+{% endcompress %}
+<script type="text/javascript">
+require(["listing", "jquery"], function(Listing, $) {
+  var listingOptions = {
+    repoSlug: "{{ repo.slug|escapejs }}",
+    allExports: {{ exports_json|safe }},
+    sortingOptions: {{ sorting_options_json|safe }},
+    loggedInUsername: "{{ request.user.username|escapejs }}",
+    imageDir: "{% static "ui/images"|escapejs %}",
+    pageSize: {{ page_size_json|safe }}
+  };
+
+  $(function() {
+    Listing.loader(listingOptions, $("#listing")[0]);
+  });
+});
+</script>
+{% endblock %}

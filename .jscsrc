@@ -1,0 +1,8 @@
+{
+  "preset": "google",
+  "validateQuoteMarks": null,
+  "requireCamelCaseOrUpperCaseIdentifiers": "ignoreProperties",
+  "fileExtensions": [".js", ".jsx"],
+  "esprima": "esprima-fb",
+  "disallowSpacesInAnonymousFunctionExpression": null
+}

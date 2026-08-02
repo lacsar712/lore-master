@@ -1,0 +1,23 @@
+# Core requirements
+
+curl
+git
+libpq-dev
+python-dev
+python3-dev
+npm
+nodejs
+
+
+# Importer app requirements
+
+libxml2-dev
+libxslt1-dev
+libxslt1.1
+
+# developer requirements
+postgresql-client
+
+# required for phantomjs
+libfreetype6
+libfontconfig1

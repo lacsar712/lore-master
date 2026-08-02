@@ -1,0 +1,83 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+env/
+.venv/
+venv/
+build/
+develop-eggs/
+/dist/
+downloads/
+eggs/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+pip-wheel-metadata/
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.pytest_cache/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+coverage/
+jstest_results.html
+.hypothesis/
+
+# Translations
+*.mo
+*.pot
+
+# Django
+*.log
+db.sqlite
+db.sqlite3
+staticfiles/
+media/
+
+# Sphinx
+docs/_build/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Editor / OS
+*.swp
+*.orig
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+/nbproject
+.redcar/
+codekit-config.json
+.pycharm_helpers/
+.project
+.pydevproject
+
+# Secrets / local env
+.env
+.env.local
+
+# Docker local overrides (optional)
+docker-compose.override.yml

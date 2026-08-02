@@ -1,0 +1,71 @@
+services:
+  db:
+    image: postgres:9.6-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - lore_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: always
+
+  redis:
+    image: redis:3.2-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: always
+
+  elastic:
+    image: elasticsearch:2.4.6
+    environment:
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - lore_esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: always
+
+  web:
+    build: .
+    ports:
+      - "8070:8070"
+    environment:
+      DEBUG: "True"
+      LORE_LOG_LEVEL: INFO
+      DJANGO_LOG_LEVEL: INFO
+      PORT: "8070"
+      SECRET_KEY: docker-desktop-lore-secret-key-change-me
+      ALLOWED_HOSTS: '["*"]'
+      DATABASE_URL: postgres://postgres:postgres@db:5432/postgres
+      LORE_DB_DISABLE_SSL: "True"
+      CELERY_ALWAYS_EAGER: "True"
+      CELERY_RESULT_BACKEND: redis://redis:6379/4
+      BROKER_URL: redis://redis:6379/4
+      HAYSTACK_URL: elastic:9200
+      LORE_USE_CAS: "False"
+      LORE_COMPRESS_ENABLED: "False"
+      STATUS_TOKEN: ""
+      ELASTIC_HOST: elastic
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elastic:
+        condition: service_healthy
+    restart: always
+
+volumes:
+  lore_pgdata:
+  lore_esdata:

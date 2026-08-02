@@ -1,0 +1,102 @@
+# Git / VCS
+.git
+.gitignore
+.gitattributes
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Python caches / virtualenvs
+__pycache__/
+*.py[cod]
+*.egg-info/
+.Python
+env/
+.venv/
+venv/
+.tox/
+.pytest_cache/
+.cache/
+*.egg
+
+# Test & coverage artifacts
+htmlcov/
+.coverage
+coverage/
+coverage.xml
+nosetests.xml
+jstest_results.html
+.coveragerc
+
+# Docs / CI / local tooling (not needed in the runtime image)
+docs/
+docs/_build/
+.travis.yml
+tox.ini
+karma.conf.js
+docker-karma.yml
+pytest.ini
+pylintrc
+.jshintrc
+.jscsrc
+RELEASE.rst
+apiary.apib
+app.json
+Procfile
+LICENSE
+README.md
+README.rst
+util/
+bin/
+test_requirements.txt
+doc_requirements.txt
+
+# App test suites (keep runtime code only)
+tests/
+**/tests/
+**/jstests/
+
+# Frontend vendor noise (demos / tests / docs inside bower)
+ui/static/bower/**/tests/
+ui/static/bower/**/test/
+ui/static/bower/**/docs/
+ui/static/bower/**/demo/
+ui/static/bower/**/demos/
+ui/static/bower/**/examples/
+ui/static/bower/**/Gruntfile.js
+ui/static/bower/**/gulpfile.js
+ui/static/bower/**/.travis.yml
+ui/static/bower/history.js/vendor/
+ui/static/bower/select2/tests/
+ui/static/bower/select2/docs/
+ui/static/bower/modernizr/test/
+ui/static/bower/bootstrap/grunt/
+ui/static/bower/bootstrap/js/tests/
+ui/static/bower/bootstrap/docs/
+ui/static/bower/react/docs/
+ui/static/bower/react/examples/
+ui/static/bower/jquery/test/
+ui/static/bower/jquery/speed/
+
+# Build outputs / deps installed inside the image
+node_modules/
+staticfiles/
+db.sqlite
+db.sqlite3
+*.log
+
+# Editor / OS junk
+.idea/
+.vscode/
+*.swp
+*.orig
+.DS_Store
+Thumbs.db
+nbproject/
+.project
+.pydevproject
+.pycharm_helpers/
+.redcar/
+codekit-config.json
