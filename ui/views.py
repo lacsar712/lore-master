@@ -168,7 +168,10 @@ def repository_view(request, repo_slug):
         "perms_on_cur_repo": get_perms(request.user, repo),
         "sorting_options_json": json.dumps(sorting_options),
         "exports_json": json.dumps(exports),
-        "page_size_json": json.dumps(page_size)
+        "page_size_json": json.dumps(page_size),
+        # Repopulate the search box with the current search term so that
+        # it stays in sync with the q querystring parameter on page load.
+        "q": request.GET.get("q", "")
     }
 
     return render(
