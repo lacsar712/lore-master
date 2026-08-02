@@ -272,31 +272,39 @@ define('listing',
 
         var thiz = this;
         return $.get(url).then(function (collection) {
-          thiz.setState({
-            resources: collection.results,
-            facetCounts: collection.facet_counts,
-            selectedFacets: collection.selected_facets,
-            selectedMissingFacets: collection.selected_missing_facets
-          });
-
           var numPages = Math.ceil(collection.count / thiz.props.pageSize);
           var oldPageNum = thiz.getPageNum();
           var pageNum = oldPageNum;
           if (pageNum > numPages) {
-            pageNum = numPages - 1;
-            if (pageNum < 1) {
-              pageNum = 1;
-            }
+            // Clamp to the last available page (or the first page
+            // when there are no results).
+            pageNum = Math.max(numPages, 1);
+          }
+          if (pageNum !== oldPageNum) {
+            // Update URL string again for different pageNum and fetch
+            // again so the listing, pager and URL stay in sync.
+            queryMap.page = [pageNum.toString()];
+            thiz.updateQuery(queryMap);
+            return thiz.refreshFromAPI();
           }
           thiz.setState({
+            resources: collection.results,
+            facetCounts: collection.facet_counts,
+            selectedFacets: collection.selected_facets,
+            selectedMissingFacets: collection.selected_missing_facets,
             numPages: numPages
           });
-          if (pageNum !== oldPageNum) {
-            queryMap.page = pageNum;
-            // Update URL string again for different pageNum
-            thiz.updateQuery(queryMap);
-          }
         }).fail(function (error) {
+          var pageNum = thiz.getPageNum();
+          if (error.status === 404 && pageNum > 1) {
+            // The requested page is out of range for the current filter
+            // set: back off one page and retry so we settle on the last
+            // valid page instead of staying in a broken state.
+            var queryMap = thiz.makeQueryMap();
+            queryMap.page = [(pageNum - 1).toString()];
+            thiz.updateQuery(queryMap);
+            return thiz.refreshFromAPI();
+          }
           // Propagate error
           return $.Deferred().reject(error);
         }).always(function() {
@@ -339,7 +347,9 @@ define('listing',
       },
       updateFacetParam: function (param, selected) {
         var queryMap = this.makeQueryMap();
-        queryMap.page = undefined;
+        // Keep the current page. If it falls out of range for the
+        // filtered results, refreshFromAPI clamps it to the last
+        // valid page instead of silently resetting to page one.
 
         if (!queryMap.selected_facets) {
           queryMap.selected_facets = [];
@@ -512,12 +522,16 @@ define('listing',
         });
 
         // If search is executed update query parameter and refresh from API.
-        $("#search_button").click(function (e) {
+        // Bound to both the button click and the form submit (Enter key)
+        // so both go through the same update path.
+        var executeSearch = function (e) {
           e.preventDefault();
 
           var search = $("#id_q").val();
           thiz.updateSearch(search);
-        });
+        };
+        $("#search_button").click(executeSearch);
+        $("#id_q").closest("form").submit(executeSearch);
 
         // Close exports panel.
         $('.cd-panel-exports').on('click', function (event) {
