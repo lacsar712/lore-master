@@ -283,10 +283,7 @@ define('listing',
           var oldPageNum = thiz.getPageNum();
           var pageNum = oldPageNum;
           if (pageNum > numPages) {
-            pageNum = numPages - 1;
-            if (pageNum < 1) {
-              pageNum = 1;
-            }
+            pageNum = Math.max(numPages, 1);
           }
           thiz.setState({
             numPages: numPages
@@ -295,9 +292,18 @@ define('listing',
             queryMap.page = pageNum;
             // Update URL string again for different pageNum
             thiz.updateQuery(queryMap);
+            return thiz.refreshFromAPI();
           }
-        }).fail(function (error) {
-          // Propagate error
+        }, function (error) {
+          if (error && error.status === 404) {
+            var currentPage = thiz.getPageNum();
+            if (currentPage > 1) {
+              var retryMap = thiz.makeQueryMap();
+              retryMap.page = [String(currentPage - 1)];
+              thiz.updateQuery(retryMap);
+              return thiz.refreshFromAPI();
+            }
+          }
           return $.Deferred().reject(error);
         }).always(function() {
           thiz.setState({pageLoaded: true});
@@ -339,7 +345,6 @@ define('listing',
       },
       updateFacetParam: function (param, selected) {
         var queryMap = this.makeQueryMap();
-        queryMap.page = undefined;
 
         if (!queryMap.selected_facets) {
           queryMap.selected_facets = [];
@@ -512,12 +517,13 @@ define('listing',
         });
 
         // If search is executed update query parameter and refresh from API.
-        $("#search_button").click(function (e) {
+        var executeSearch = function (e) {
           e.preventDefault();
-
           var search = $("#id_q").val();
           thiz.updateSearch(search);
-        });
+        };
+        $("#search_button").click(executeSearch);
+        $("#id_q").closest("form").on("submit", executeSearch);
 
         // Close exports panel.
         $('.cd-panel-exports').on('click', function (event) {
