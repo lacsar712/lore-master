@@ -272,31 +272,43 @@ define('listing',
 
         var thiz = this;
         return $.get(url).then(function (collection) {
+          var numPages = Math.ceil(collection.count / thiz.props.pageSize);
+          var oldPageNum = thiz.getPageNum();
+          var pageNum = oldPageNum;
+
+          // Clamp to the last page that still has results. This is a
+          // defensive path: the API returns 404 (handled below) when the
+          // requested page is beyond the result set, so this normally only
+          // triggers if the backend ever serves an out-of-range page.
+          if (pageNum > numPages) {
+            pageNum = Math.max(numPages, 1);
+          }
+          if (pageNum !== oldPageNum) {
+            // Rewrite the URL to the last valid page and refetch so the
+            // list, pager and URL all agree.
+            queryMap.page = pageNum;
+            thiz.updateQuery(queryMap);
+            return thiz.refreshFromAPI();
+          }
+
           thiz.setState({
             resources: collection.results,
             facetCounts: collection.facet_counts,
             selectedFacets: collection.selected_facets,
-            selectedMissingFacets: collection.selected_missing_facets
-          });
-
-          var numPages = Math.ceil(collection.count / thiz.props.pageSize);
-          var oldPageNum = thiz.getPageNum();
-          var pageNum = oldPageNum;
-          if (pageNum > numPages) {
-            pageNum = numPages - 1;
-            if (pageNum < 1) {
-              pageNum = 1;
-            }
-          }
-          thiz.setState({
+            selectedMissingFacets: collection.selected_missing_facets,
             numPages: numPages
           });
-          if (pageNum !== oldPageNum) {
-            queryMap.page = pageNum;
-            // Update URL string again for different pageNum
-            thiz.updateQuery(queryMap);
+        }, function (error) {
+          // DRF returns 404 "Invalid page" when the requested page is beyond
+          // the (possibly newly shrunk) result set, e.g. after selecting a
+          // facet while on a later page. Step back one page and retry until we
+          // land on the last valid page (or page 1 for an empty result set).
+          if (error && error.status === 404 && thiz.getPageNum() > 1) {
+            var backMap = thiz.makeQueryMap();
+            backMap.page = thiz.getPageNum() - 1;
+            thiz.updateQuery(backMap);
+            return thiz.refreshFromAPI();
           }
-        }).fail(function (error) {
           // Propagate error
           return $.Deferred().reject(error);
         }).always(function() {
@@ -339,7 +351,6 @@ define('listing',
       },
       updateFacetParam: function (param, selected) {
         var queryMap = this.makeQueryMap();
-        queryMap.page = undefined;
 
         if (!queryMap.selected_facets) {
           queryMap.selected_facets = [];
@@ -512,12 +523,22 @@ define('listing',
         });
 
         // If search is executed update query parameter and refresh from API.
-        $("#search_button").click(function (e) {
+        // Both the button click and pressing Enter in the search box must go
+        // through the same querystring/History update path (updateSearch),
+        // never the browser's native GET submission.
+        var executeSearch = function (e) {
           e.preventDefault();
 
           var search = $("#id_q").val();
           thiz.updateSearch(search);
-        });
+        };
+        $("#search_button").click(executeSearch);
+        // Pressing Enter in the search field triggers the form's native submit
+        // (a full-page GET). Intercept it so Enter behaves exactly like the
+        // button. If the browser dispatches Enter as a click on the submit
+        // button, that click's preventDefault already cancels this submit, so
+        // executeSearch never runs twice.
+        $("#id_q").closest("form").submit(executeSearch);
 
         // Close exports panel.
         $('.cd-panel-exports').on('click', function (event) {
