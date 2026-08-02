@@ -243,6 +243,13 @@ class TestViews(LoreTestCase):
         resp = self.client.get(self.repository_url + "?page=1", follow=True)
         self.assertTrue(resp.status_code == HTTP_OK)
 
+    def test_repo_search_query_in_context(self):
+        """Search query is available when rendering the listing page."""
+        resp = self.client.get(self.repository_url + "?q=toy", follow=True)
+        self.assertEqual(resp.status_code, HTTP_OK)
+        self.assertEqual(resp.context["q"], "toy")
+        self.assertContains(resp, 'value="toy"')
+
     def test_repo_course_filter(self):
         """Hit repo site normally."""
         querystring = "?selected_facets=course_exact:{0}".format(
